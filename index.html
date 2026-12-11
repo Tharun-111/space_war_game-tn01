@@ -7,26 +7,41 @@
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+    <main>
     <h1>🚀 SPACE WAR</h1>
 
     <div id="hud">
         <span>Score: <b id="score">0</b></span>
-        <span>❤️ <b id="lives">3</b></span>
+        <span>Lives: <b id="lives">3</b></span>
         <span>Level: <b id="level">1</b></span>
+        <span>Best: <b id="best">0</b></span>
     </div>
 
-    <canvas id="game" width="420" height="680"></canvas>
+    <div class="playfield">
+        <canvas id="game" width="420" height="680" tabindex="0"
+                aria-label="Space War playfield" aria-describedby="message">
+            This arcade game needs a browser with canvas support.
+        </canvas>
+        <div id="menu" class="overlay">
+            <div class="menu-card">
+                <p id="status" role="status">Ready to play?</p>
+                <button id="action" type="button">Start game</button>
+            </div>
+        </div>
+    </div>
 
-    <div id="controls">
-        <button id="left" type="button">◀</button>
-        <button id="fire" type="button">🔥 FIRE</button>
-        <button id="right" type="button">▶</button>
+    <div id="controls" role="group" aria-label="Game controls">
+        <button id="left" type="button" aria-label="Move left">◀</button>
+        <button id="fire" type="button" aria-label="Fire">🔥 FIRE</button>
+        <button id="pause" type="button" disabled>Pause</button>
+        <button id="right" type="button" aria-label="Move right">▶</button>
     </div>
 
     <div id="message">
-        Move with ← → (or A/D) and shoot with Space
+        Move with ← → (or A/D), fire with Space, and pause with P or Escape.
     </div>
 
+    </main>
     <script src="js/game.js"></script>
 </body>
 </html>

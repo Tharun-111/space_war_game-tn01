@@ -22,7 +22,21 @@ const keys = {
 let lastTime = 0;
 let enemyTimer = 0;
 let bulletTimer = 0;
-let gameRunning = true;
+let state = "ready";
+let frameId = null;
+const menu = document.getElementById("menu");
+const status = document.getElementById("status");
+const action = document.getElementById("action");
+const pause = document.getElementById("pause");
+const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const BEST_KEY = "space-war-best-v1";
+let best = 0;
+try {
+    const stored = Number(window.localStorage.getItem(BEST_KEY));
+    if (Number.isSafeInteger(stored) && stored > 0) best = stored;
+} catch {
+    // A blocked storage API should not block the game.
+}
 
 const player = {
     x: W / 2,
@@ -51,10 +65,11 @@ function resetGame() {
     lastTime = 0;
     enemyTimer = 0;
     bulletTimer = 0;
-    gameRunning = true;
     player.x = W / 2;
     player.y = H - 70;
-    requestAnimationFrame(update);
+    clearInputs();
+    updateHud();
+    startOrResume();
 }
 
 function drawPlayer() {
@@ -86,7 +101,7 @@ function drawStars(delta) {
     ctx.fillStyle = "white";
 
     for (const star of stars) {
-        star.y += star.speed * delta;
+        if (!motion.matches) star.y += star.speed * delta;
 
         if (star.y > H) {
             star.y = 0;
@@ -169,26 +184,53 @@ function drawMeteors(delta) {
     }
 }
 
+function clearInputs() {
+    for (const name of Object.keys(keys)) keys[name] = false;
+}
+
+function openMenu(nextState, message, label, focus) {
+    state = nextState;
+    clearInputs();
+    if (frameId !== null) cancelAnimationFrame(frameId);
+    frameId = null;
+    menu.hidden = false;
+    status.textContent = message;
+    action.textContent = label;
+    pause.disabled = true;
+    if (focus) action.focus();
+}
+
+function startOrResume() {
+    state = "playing";
+    menu.hidden = true;
+    pause.disabled = false;
+    lastTime = 0;
+    canvas.focus({ preventScroll: true });
+    if (frameId === null) frameId = requestAnimationFrame(update);
+}
+
+function pauseGame(message = "Game paused.", focus = true) {
+    if (state === "playing") openMenu("paused", message, "Resume game", focus);
+}
+
 function gameOver() {
-    gameRunning = false;
-
-    ctx.fillStyle = "rgba(0,0,0,0.75)";
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.fillStyle = "white";
-    ctx.textAlign = "center";
-    ctx.font = "32px Arial";
-    ctx.fillText("GAME OVER", W / 2, H / 2 - 30);
-
-    ctx.font = "20px Arial";
-    ctx.fillText("Score: " + score, W / 2, H / 2 + 10);
-    ctx.fillText("Press R to play again", W / 2, H / 2 + 50);
+    openMenu("over", "Game over. Score: " + score + ".", "Play again", true);
 }
 
 function updateHud() {
-    document.getElementById("score").textContent = score;
-    document.getElementById("lives").textContent = lives;
-    document.getElementById("level").textContent = level;
+    if (score > best) {
+        best = score;
+        try {
+            window.localStorage.setItem(BEST_KEY, String(best));
+        } catch {
+            // Keep the session best even if persistence is unavailable.
+        }
+    }
+    const values = { score, lives, level, best };
+    for (const [id, value] of Object.entries(values)) {
+        const element = document.getElementById(id);
+        if (element.textContent !== String(value)) element.textContent = value;
+    }
 }
 
 function hitPlayer() {
@@ -204,9 +246,8 @@ function hitPlayer() {
 }
 
 function update(time) {
-    if (!gameRunning) {
-        return;
-    }
+    frameId = null;
+    if (state !== "playing") return;
 
     if (!lastTime) {
         lastTime = time;
@@ -215,9 +256,6 @@ function update(time) {
     const frameMs = Math.min(32, time - lastTime);
     const delta = frameMs / 16;
     lastTime = time;
-
-    level = 1 + Math.floor(score / 500);
-    updateHud();
 
     if (keys.left) {
         player.x -= player.speed * delta;
@@ -310,65 +348,86 @@ function update(time) {
     enemies = enemies.filter((e) => e.y < H + 70);
     meteors = meteors.filter((m) => m.y < H + 70);
 
-    requestAnimationFrame(update);
+    level = 1 + Math.floor(score / 500);
+    updateHud();
+    frameId = requestAnimationFrame(update);
 }
 
-document.addEventListener("keydown", function (event) {
-    if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
-        keys.left = true;
+function gameControl(event) {
+    switch (event.code) {
+        case "ArrowLeft":
+        case "KeyA":
+            return "left";
+        case "ArrowRight":
+        case "KeyD":
+            return "right";
+        case "Space":
+            return "fire";
+        default:
+            return null;
     }
+}
 
-    if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
-        keys.right = true;
-    }
+action.addEventListener("click", () => {
+    if (state === "paused") startOrResume();
+    else if (state === "ready" || state === "over") resetGame();
+});
+pause.addEventListener("click", () => pauseGame());
+window.addEventListener("blur", () => pauseGame("Paused while the game was out of focus.", false));
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pauseGame("Paused while the tab was hidden.");
+});
+canvas.addEventListener("blur", clearInputs);
 
-    if (event.code === "Space") {
-        keys.fire = true;
+document.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (state === "over" && event.code === "KeyR" && !event.repeat) {
         event.preventDefault();
-    }
-
-    if (!gameRunning && (event.key === "r" || event.key === "R")) {
         resetGame();
+        return;
+    }
+    if (state !== "playing" || event.target !== canvas) return;
+    if (event.code === "KeyP" || event.code === "Escape") {
+        event.preventDefault();
+        if (!event.repeat) pauseGame();
+        return;
+    }
+    const control = gameControl(event);
+    if (control) {
+        event.preventDefault();
+        keys[control] = true;
     }
 });
-
-document.addEventListener("keyup", function (event) {
-    if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
-        keys.left = false;
-    }
-
-    if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
-        keys.right = false;
-    }
-
-    if (event.code === "Space") {
-        keys.fire = false;
-    }
+document.addEventListener("keyup", (event) => {
+    const control = gameControl(event);
+    if (control) keys[control] = false;
 });
 
 function holdButton(id, property) {
     const button = document.getElementById(id);
-
+    const pointers = new Set();
     button.addEventListener("pointerdown", (event) => {
+        if (state !== "playing" || event.button !== 0) return;
         event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        pointers.add(event.pointerId);
         keys[property] = true;
     });
-
-    button.addEventListener("pointerup", () => {
-        keys[property] = false;
-    });
-
-    button.addEventListener("pointerleave", () => {
-        keys[property] = false;
-    });
-
-    button.addEventListener("pointercancel", () => {
-        keys[property] = false;
-    });
+    const release = (event) => {
+        pointers.delete(event.pointerId);
+        if (!pointers.size) keys[property] = false;
+    };
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", release);
 }
 
 holdButton("left", "left");
 holdButton("right", "right");
 holdButton("fire", "fire");
 
-requestAnimationFrame(update);
+ctx.fillStyle = "#050817";
+ctx.fillRect(0, 0, W, H);
+drawStars(0);
+drawPlayer();
+updateHud();

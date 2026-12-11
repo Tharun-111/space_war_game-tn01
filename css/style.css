@@ -8,7 +8,7 @@ body {
     color: white;
     font-family: Arial, sans-serif;
     text-align: center;
-    overflow: hidden;
+    min-height: 100vh;
 }
 
 h1 {
@@ -19,7 +19,8 @@ h1 {
 #hud {
     display: flex;
     justify-content: center;
-    gap: 25px;
+    flex-wrap: wrap;
+    gap: 4px 18px;
     font-size: 18px;
     margin: 8px;
 }
@@ -30,8 +31,9 @@ h1 {
     background: #050817;
     border: 2px solid #65e8ff;
     border-radius: 12px;
-    max-width: 95vw;
-    max-height: 75vh;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 420 / 680;
 }
 
 #controls {
@@ -46,7 +48,7 @@ button {
     font-size: 18px;
     font-weight: bold;
     cursor: pointer;
-    background: #1d8cff;
+    background: #1258a3;
     color: white;
     touch-action: none;
     user-select: none;
@@ -59,4 +61,53 @@ button:active {
 #message {
     margin-top: 8px;
     color: #aaa;
+}
+
+
+main {
+    padding: 0 8px 12px;
+}
+.playfield {
+    position: relative;
+    width: min(420px, calc(100vw - 16px), max(170px, calc((100vh - 180px) * .618)));
+    margin: 0 auto;
+}
+.overlay {
+    position: absolute;
+    inset: 2px;
+    display: grid;
+    place-items: center;
+    padding: 10px;
+    border-radius: 10px;
+    background: rgb(5 8 23 / 78%);
+}
+.overlay[hidden] {
+    display: none;
+}
+.menu-card {
+    border-radius: 14px;
+    padding: 12px 15px;
+    background: #101c37;
+}
+#status {
+    margin: 0 0 5px;
+    font-weight: 700;
+}
+button {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 12px;
+}
+button:disabled {
+    cursor: default;
+    opacity: .55;
+}
+:focus-visible {
+    outline: 3px solid #ffd34d;
+    outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+    button:active {
+        transform: none;
+    }
 }

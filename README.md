@@ -1,6 +1,6 @@
 # Space War
 
-A fast arcade shooter in the browser. Dodge enemy ships and meteors, fire back, and climb the score before you run out of lives.
+A fast arcade shooter in the browser. Dodge enemy ships and meteors, fire back, and climb the score before you run out of lives. The game waits for Start, and your high score is kept in this browser when local storage is available.
 
 **[Play now](https://tharun-111.github.io/space_war_game-tn01/)**
 
@@ -11,16 +11,18 @@ A fast arcade shooter in the browser. Dodge enemy ships and meteors, fire back, 
 
 ## How to play
 
-You fly a small ship at the bottom of the screen. Enemy craft and meteors drop from above. Shoot them, stay alive, and keep the combo going as the level rises.
+You fly a small ship at the bottom of the screen. Enemy craft and meteors drop from above. Shoot them, stay alive, and build your score as the level rises.
 
 | Control | Keyboard | On-screen |
 | --- | --- | --- |
 | Move left | `←` or `A` | ◀ |
 | Move right | `→` or `D` | ▶ |
 | Fire | `Space` | 🔥 FIRE |
-| Restart after game over | `R` | — |
+| Pause | `P` or `Escape` when the playfield is focused | Pause |
+| Resume | Focus and activate Resume game | Resume game |
+| Restart after game over | `R` | Play again |
 
-You start with **3 lives**. Hitting an enemy or a meteor costs one life. When lives reach zero, the run ends.
+Keyboard movement uses the focused playfield; Start or Resume moves focus there. Switching tabs or windows pauses the game and clears held controls. You start with **3 lives**. Hitting an enemy or a meteor costs one life. When lives reach zero, the run ends.
 
 ## Scoring
 
@@ -43,8 +45,14 @@ cd space_war_game-tn01
 Then open `index.html` (double-click, or use a simple static server if you prefer):
 
 ```bash
-npx --yes serve .
+python3 -m http.server 8000
 ```
+
+Open http://localhost:8000 after starting the server.
+
+## Test
+
+Run `node --test` with Node.js installed. Tests load the actual browser script in an isolated fixture and exercise start, pause, resume, focus, restart, and local high scores.
 
 ## Project layout
 
